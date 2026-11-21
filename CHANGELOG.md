@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The focused Pi pane now has a heavy default border and a subtle, theme-derived
+  opaque background tint. Conversation titles stay unchanged.
 - Pi panes stay opaque when inactive, keeping background files from showing
   through. The active pane remains marked by its coloured border and title.
 - Multi-session iTerm2 tabs show status counts such as `1 finished · 2 working`,

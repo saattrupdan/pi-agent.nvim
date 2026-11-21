@@ -26,7 +26,7 @@ local defaults = {
   command = "pi",
   width = 1.0,
   height = 1.0,
-  border = "rounded",
+  border = { "┏", "━", "┓", "┃", "┛", "━", "┗", "┃" },
   pane_gap = 1,
   keymap = "<C-,>",
   abort_keymap = "<C-c>",
@@ -37,6 +37,7 @@ M.config = vim.deepcopy(defaults)
 
 local ACTIVE_BORDER = "PiAgentActiveBorder"
 local ACTIVE_TITLE = "PiAgentActiveTitle"
+local ACTIVE_NORMAL = "PiAgentActiveNormal"
 local PLUGIN_ROOT = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
 local STATUS_EXTENSION = PLUGIN_ROOT .. "/lua/pi-agent/status.ts"
 local ICON_PATH = PLUGIN_ROOT .. "/media/pi-tab-icon.png"
@@ -1115,6 +1116,26 @@ local function layout_rects()
   return rects_for_layout(state.layout, pane_area(), {})
 end
 
+local function setup_focus_highlights()
+  local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+  local float = vim.api.nvim_get_hl(0, { name = "NormalFloat", link = false })
+  local info = vim.api.nvim_get_hl(0, { name = "DiagnosticInfo", link = false })
+  local background = float.bg or normal.bg or (vim.o.background == "light" and 0xffffff or 0x1c1c1c)
+  local accent = info.fg or 0x5fafff
+  local tinted = 0
+  for _, shift in ipairs({ 16, 8, 0 }) do
+    local base = math.floor(background / 2 ^ shift) % 256
+    local target = math.floor(accent / 2 ^ shift) % 256
+    tinted = tinted + math.floor(base * 0.88 + target * 0.12 + 0.5) * 2 ^ shift
+  end
+
+  -- Recompute the generated colour on theme changes without replacing user overrides.
+  vim.api.nvim_set_hl(0, "PiAgentActiveNormalDefault", { bg = tinted, fg = float.fg or normal.fg })
+  vim.api.nvim_set_hl(0, ACTIVE_NORMAL, { default = true, link = "PiAgentActiveNormalDefault" })
+  vim.api.nvim_set_hl(0, ACTIVE_BORDER, { default = true, link = "DiagnosticInfo" })
+  vim.api.nvim_set_hl(0, ACTIVE_TITLE, { default = true, link = "DiagnosticInfo" })
+end
+
 local function update_active_marker()
   local rects = layout_rects()
   each_session(function(session, id)
@@ -1126,7 +1147,9 @@ local function update_active_marker()
     local rect = rects[id] or pane_area()
     vim.api.nvim_win_set_config(session.win, window_config(rect, id, active))
     vim.wo[session.win].winhighlight = active
-        and "FloatBorder:" .. ACTIVE_BORDER .. ",FloatTitle:" .. ACTIVE_TITLE
+        and "Normal:" .. ACTIVE_NORMAL .. ",NormalNC:" .. ACTIVE_NORMAL
+          .. ",NormalFloat:" .. ACTIVE_NORMAL
+          .. ",FloatBorder:" .. ACTIVE_BORDER .. ",FloatTitle:" .. ACTIVE_TITLE
       or ""
     vim.wo[session.win].winblend = 0
   end)
@@ -2229,14 +2252,18 @@ function M.setup(opts)
   -- Clean up old markers at startup
   cleanup_old_markers(300)
 
-  vim.api.nvim_set_hl(0, ACTIVE_BORDER, { default = true, link = "DiagnosticInfo" })
-  vim.api.nvim_set_hl(0, ACTIVE_TITLE, { default = true, link = "DiagnosticInfo" })
+  setup_focus_highlights()
 
   vim.api.nvim_create_user_command("PiAgent", M.toggle, {})
   vim.api.nvim_create_user_command("PiAgentOpen", M.open, {})
   vim.api.nvim_create_user_command("PiAgentClose", M.close, {})
 
   local group = vim.api.nvim_create_augroup("PiAgent", { clear = true })
+
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = group,
+    callback = setup_focus_highlights,
+  })
 
   vim.api.nvim_create_autocmd("FocusLost", {
     group = group,

@@ -5,6 +5,9 @@ local root = vim.fn.getcwd()
 package.path = root .. "/lua/?.lua;" .. root .. "/lua/?/init.lua;" .. package.path
 
 local pi = require("pi-agent")
+local active_highlights = "Normal:PiAgentActiveNormal,NormalNC:PiAgentActiveNormal"
+  .. ",NormalFloat:PiAgentActiveNormal"
+  .. ",FloatBorder:PiAgentActiveBorder,FloatTitle:PiAgentActiveTitle"
 
 local function pi_windows()
   local wins = {}
@@ -41,7 +44,7 @@ local function assert_focus_styling()
     local active = pane.win == current
     assert_eq(vim.wo[pane.win].winblend, 0, "Pi panes remain opaque")
     assert_eq(vim.wo[pane.win].winhighlight, active
-      and "FloatBorder:PiAgentActiveBorder,FloatTitle:PiAgentActiveTitle" or "",
+      and active_highlights or "",
       "only the focused pane has active highlights")
   end
 end
@@ -117,7 +120,13 @@ end
 
 local function run()
   vim.o.cmdheight = 1
+  vim.api.nvim_set_hl(0, "Normal", { fg = 0xdddddd, bg = 0x101010 })
+  vim.api.nvim_set_hl(0, "NormalFloat", { link = "Normal" })
+  vim.api.nvim_set_hl(0, "DiagnosticInfo", { fg = 0x80b0f0 })
   pi.setup({ command = "cat", keymap = false, abort_keymap = false })
+  local tint = vim.api.nvim_get_hl(0, { name = "PiAgentActiveNormal", link = false })
+  assert_eq(tint.bg, 0x1d232b, "active background mixes theme colours")
+  assert_eq(tint.fg, 0xdddddd, "active background preserves text colour")
   pi.open()
   wait_for_windows(1)
 
@@ -133,16 +142,29 @@ local function run()
 
     local config = vim.api.nvim_win_get_config(win.win)
     assert_eq(#config.border, 8, "default border has all eight parts")
-    for _, part in ipairs(config.border) do
+    local heavy = { "┏", "━", "┓", "┃", "┛", "━", "┗", "┃" }
+    for index, part in ipairs(config.border) do
       local char = type(part) == "table" and part[1] or part
-      assert_eq(char ~= "", true, "default border part remains visible")
+      assert_eq(char, heavy[index], "default border uses heavy lines")
     end
     assert_eq(config.title[1][1], "pi-agent 1", "default session title")
     assert_eq(config.title_pos, "center", "default session title position")
     assert_eq(vim.wo[win.win].winhighlight,
-      "FloatBorder:PiAgentActiveBorder,FloatTitle:PiAgentActiveTitle",
-      "default border and title highlights")
+      active_highlights, "default background, border and title highlights")
   end
+
+  vim.api.nvim_set_hl(0, "Normal", { fg = 0x202020, bg = 0xf0f0f0 })
+  vim.api.nvim_set_hl(0, "DiagnosticInfo", { fg = 0x205080 })
+  vim.api.nvim_exec_autocmds("ColorScheme", {})
+  tint = vim.api.nvim_get_hl(0, { name = "PiAgentActiveNormal", link = false })
+  assert_eq(tint.bg, 0xd7dde3, "active tint updates for a light colour scheme")
+  assert_eq(tint.fg, 0x202020, "theme change preserves foreground")
+  assert_focus_styling()
+
+  vim.api.nvim_set_hl(0, "PiAgentActiveNormal", { bg = 0x123456 })
+  vim.api.nvim_exec_autocmds("ColorScheme", {})
+  assert_eq(vim.api.nvim_get_hl(0, { name = "PiAgentActiveNormal", link = false }).bg,
+    0x123456, "custom active background survives refresh")
 
   pi.close()
   vim.o.columns, vim.o.lines, vim.o.cmdheight = 200, 80, 1
@@ -202,6 +224,7 @@ local function run()
 
   -- Focus changes must preserve the frame allocation, not just its content.
   rerender_with_border("single", 1, 1, 1, 1)
+  rerender_with_border({ "┏", "━", "┓", "┃", "┛", "━", "┗", "┃" }, 1, 1, 1, 1)
 
   -- Named shadow occupies only its right and bottom cells.
   rerender_with_border("shadow", 0, 1, 0, 1)

@@ -55,7 +55,7 @@ require("pi-agent").setup({
   command = "pi",      -- command to run in the floating terminal
   width   = 1.0,       -- fraction of editor width, including the border
   height  = 1.0,       -- fraction of height above the command line, including the border
-  border  = "rounded", -- any value accepted by nvim_open_win
+  border = { "┏", "━", "┓", "┃", "┛", "━", "┗", "┃" }, -- nvim_open_win border
   pane_gap = 1,         -- empty cells between split panes (0 disables)
   keymap  = "<C-,>",   -- toggle keymap (string or table of strings; set to false or "" to disable)
   abort_keymap = "<C-c>", -- terminal-mode keymap that aborts the current Pi run (string or table; set to false or "" to disable)
@@ -63,6 +63,10 @@ require("pi-agent").setup({
 ```
 
 `pane_gap` only affects tiled multi-pane layouts; a single Pi pane keeps the full configured floating area.
+
+The focused pane has a heavy border and an opaque background tint derived from the
+colour scheme. Inactive panes remain opaque. Set `border` to any Neovim border
+value to change the frame; override `PiAgentActiveNormal` to customise the tint.
 
 ### Changing or disabling the default keymap
 
