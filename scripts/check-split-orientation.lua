@@ -44,7 +44,7 @@ local function assert_focus_styling()
     local active = pane.win == current
     assert_eq(vim.wo[pane.win].winblend, 0, "Pi panes remain opaque")
     assert_eq(vim.wo[pane.win].winhighlight, active
-      and active_highlights or "",
+      and active_highlights or "Normal:Normal,NormalNC:Normal,NormalFloat:Normal",
       "only the focused pane has active highlights")
   end
 end
@@ -122,11 +122,11 @@ local function run()
   vim.o.cmdheight = 1
   vim.o.background = "dark"
   vim.api.nvim_set_hl(0, "Normal", { fg = 0xdddddd, bg = 0x101010 })
-  vim.api.nvim_set_hl(0, "NormalFloat", { link = "Normal" })
+  vim.api.nvim_set_hl(0, "NormalFloat", { fg = 0x888888, bg = 0x07080d })
   vim.api.nvim_set_hl(0, "DiagnosticInfo", { fg = 0x80b0f0 })
   pi.setup({ command = "cat", keymap = false, abort_keymap = false })
   local tint = vim.api.nvim_get_hl(0, { name = "PiAgentActiveNormal", link = false })
-  assert_eq(tint.bg, 0x0d0d0d, "dark active background increases contrast without a colour cast")
+  assert_eq(tint.bg, 0x0a0a0a, "active background uses the editor theme, not near-black NormalFloat")
   assert_eq(tint.fg, 0xdddddd, "active background preserves text colour")
   pi.open()
   wait_for_windows(1)
@@ -159,7 +159,7 @@ local function run()
   vim.api.nvim_set_hl(0, "DiagnosticInfo", { fg = 0x205080 })
   vim.api.nvim_exec_autocmds("ColorScheme", {})
   tint = vim.api.nvim_get_hl(0, { name = "PiAgentActiveNormal", link = false })
-  assert_eq(tint.bg, 0xf3f3f3, "light active background increases contrast without a colour cast")
+  assert_eq(tint.bg, 0xf6f6f6, "light active background increases contrast without a colour cast")
   assert_eq(tint.fg, 0x202020, "theme change preserves foreground")
   assert_focus_styling()
 

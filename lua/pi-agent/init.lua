@@ -1119,16 +1119,16 @@ end
 local function setup_focus_highlights()
   local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
   local float = vim.api.nvim_get_hl(0, { name = "NormalFloat", link = false })
-  local background = float.bg or normal.bg or (vim.o.background == "light" and 0xffffff or 0x1c1c1c)
+  local background = normal.bg or float.bg or (vim.o.background == "light" and 0xffffff or 0x1c1c1c)
   local target = vim.o.background == "light" and 255 or 0
   local tinted = 0
   for _, shift in ipairs({ 16, 8, 0 }) do
     local base = math.floor(background / 2 ^ shift) % 256
-    tinted = tinted + math.floor(base * 0.82 + target * 0.18 + 0.5) * 2 ^ shift
+    tinted = tinted + math.floor(base * 0.6 + target * 0.4 + 0.5) * 2 ^ shift
   end
 
   -- Recompute the generated colour on theme changes without replacing user overrides.
-  vim.api.nvim_set_hl(0, "PiAgentActiveNormalDefault", { bg = tinted, fg = float.fg or normal.fg })
+  vim.api.nvim_set_hl(0, "PiAgentActiveNormalDefault", { bg = tinted, fg = normal.fg or float.fg })
   vim.api.nvim_set_hl(0, ACTIVE_NORMAL, { default = true, link = "PiAgentActiveNormalDefault" })
   vim.api.nvim_set_hl(0, ACTIVE_BORDER, { default = true, link = "DiagnosticInfo" })
   vim.api.nvim_set_hl(0, ACTIVE_TITLE, { default = true, link = "DiagnosticInfo" })
@@ -1148,7 +1148,7 @@ local function update_active_marker()
         and "Normal:" .. ACTIVE_NORMAL .. ",NormalNC:" .. ACTIVE_NORMAL
           .. ",NormalFloat:" .. ACTIVE_NORMAL
           .. ",FloatBorder:" .. ACTIVE_BORDER .. ",FloatTitle:" .. ACTIVE_TITLE
-      or ""
+      or "Normal:Normal,NormalNC:Normal,NormalFloat:Normal"
     vim.wo[session.win].winblend = 0
   end)
 end

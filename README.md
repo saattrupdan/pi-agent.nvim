@@ -66,8 +66,9 @@ require("pi-agent").setup({
 
 The focused pane has a heavy border and an opaque background that's darker on dark
 colour schemes and lighter on light ones, preserving text colours. Inactive panes
-remain opaque. Set `border` to any Neovim border value to change the frame; override
-`PiAgentActiveNormal` to customise the background.
+use the editor's normal colours, not floating-window defaults. Set `border` to any
+Neovim border value to change the frame; override `PiAgentActiveNormal` to customise
+the background.
 
 ### Changing or disabling the default keymap
 
