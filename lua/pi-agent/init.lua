@@ -1119,14 +1119,12 @@ end
 local function setup_focus_highlights()
   local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
   local float = vim.api.nvim_get_hl(0, { name = "NormalFloat", link = false })
-  local info = vim.api.nvim_get_hl(0, { name = "DiagnosticInfo", link = false })
   local background = float.bg or normal.bg or (vim.o.background == "light" and 0xffffff or 0x1c1c1c)
-  local accent = info.fg or 0x5fafff
+  local target = vim.o.background == "light" and 255 or 0
   local tinted = 0
   for _, shift in ipairs({ 16, 8, 0 }) do
     local base = math.floor(background / 2 ^ shift) % 256
-    local target = math.floor(accent / 2 ^ shift) % 256
-    tinted = tinted + math.floor(base * 0.88 + target * 0.12 + 0.5) * 2 ^ shift
+    tinted = tinted + math.floor(base * 0.82 + target * 0.18 + 0.5) * 2 ^ shift
   end
 
   -- Recompute the generated colour on theme changes without replacing user overrides.

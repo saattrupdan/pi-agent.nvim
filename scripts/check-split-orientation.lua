@@ -120,12 +120,13 @@ end
 
 local function run()
   vim.o.cmdheight = 1
+  vim.o.background = "dark"
   vim.api.nvim_set_hl(0, "Normal", { fg = 0xdddddd, bg = 0x101010 })
   vim.api.nvim_set_hl(0, "NormalFloat", { link = "Normal" })
   vim.api.nvim_set_hl(0, "DiagnosticInfo", { fg = 0x80b0f0 })
   pi.setup({ command = "cat", keymap = false, abort_keymap = false })
   local tint = vim.api.nvim_get_hl(0, { name = "PiAgentActiveNormal", link = false })
-  assert_eq(tint.bg, 0x1d232b, "active background mixes theme colours")
+  assert_eq(tint.bg, 0x0d0d0d, "dark active background increases contrast without a colour cast")
   assert_eq(tint.fg, 0xdddddd, "active background preserves text colour")
   pi.open()
   wait_for_windows(1)
@@ -153,11 +154,12 @@ local function run()
       active_highlights, "default background, border and title highlights")
   end
 
+  vim.o.background = "light"
   vim.api.nvim_set_hl(0, "Normal", { fg = 0x202020, bg = 0xf0f0f0 })
   vim.api.nvim_set_hl(0, "DiagnosticInfo", { fg = 0x205080 })
   vim.api.nvim_exec_autocmds("ColorScheme", {})
   tint = vim.api.nvim_get_hl(0, { name = "PiAgentActiveNormal", link = false })
-  assert_eq(tint.bg, 0xd7dde3, "active tint updates for a light colour scheme")
+  assert_eq(tint.bg, 0xf3f3f3, "light active background increases contrast without a colour cast")
   assert_eq(tint.fg, 0x202020, "theme change preserves foreground")
   assert_focus_styling()
 
