@@ -64,11 +64,11 @@ require("pi-agent").setup({
 
 `pane_gap` only affects tiled multi-pane layouts; a single Pi pane keeps the full configured floating area.
 
-The focused pane has a heavy border and an opaque background that's darker on dark
-colour schemes and lighter on light ones, preserving text colours. Inactive panes
-use the editor's normal colours, not floating-window defaults. Set `border` to any
-Neovim border value to change the frame; override `PiAgentActiveNormal` to customise
-the background.
+The focused pane keeps its original high-contrast background and has a heavy
+border. Only inactive panes get a lower-contrast background; all panes stay opaque
+and keep their text colours. Set `border` to any Neovim border value to change the
+frame. Override `PiAgentActiveNormal` or `PiAgentInactiveNormal` to customise the
+backgrounds.
 
 ### Changing or disabling the default keymap
 
