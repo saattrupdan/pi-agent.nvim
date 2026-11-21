@@ -35,6 +35,17 @@ local function assert_eq(actual, expected, label)
   end
 end
 
+local function assert_focus_styling()
+  local current = vim.api.nvim_get_current_win()
+  for _, pane in ipairs(pi_windows()) do
+    local active = pane.win == current
+    assert_eq(vim.wo[pane.win].winblend, 0, "Pi panes remain opaque")
+    assert_eq(vim.wo[pane.win].winhighlight, active
+      and "FloatBorder:PiAgentActiveBorder,FloatTitle:PiAgentActiveTitle" or "",
+      "only the focused pane has active highlights")
+  end
+end
+
 local function frame_geometry(win, top, bottom, left, right)
   return {
     left = win.col,
@@ -86,6 +97,7 @@ local function rerender_with_border(border, top, bottom, left, right)
   for index, win in ipairs(wins) do
     allocations[index] = { width = win.width, height = win.height }
     vim.api.nvim_set_current_win(win.win)
+    assert_focus_styling()
   end
   wins = pi_windows()
   for index, win in ipairs(wins) do
@@ -176,6 +188,11 @@ local function run()
     assert_eq(got.height, want.height, "window " .. index .. " height")
   end
   assert_frame_geometry(wins)
+  assert_focus_styling()
+  pi.close()
+  pi.open()
+  wait_for_windows(4)
+  assert_focus_styling()
   -- The default one-cell pane gap is measured between complete frames, so
   -- border titles cannot overlap neighboring panes.
   assert_eq(wins[2].row, wins[1].row + wins[1].height + 3, "left pane gap")

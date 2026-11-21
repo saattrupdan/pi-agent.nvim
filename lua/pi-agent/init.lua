@@ -52,9 +52,6 @@ local ITERM_STATUSES = {
   error = { text = "Error", color = "#ff3b30" },
 }
 local CELL_ASPECT_RATIO = 2.2
-local HAS_WINBLEN = pcall(function()
-  vim.api.nvim_get_option_value("winblend", {})
-end)
 
 -- Marker-based session claiming to fix race condition when multiple panes launch
 local MARKER_DIR = nil
@@ -653,16 +650,6 @@ local function each_session(callback)
   end
 end
 
-local function visible_session_count()
-  local count = 0
-  each_session(function(session)
-    if is_valid_win(session.win) then
-      count = count + 1
-    end
-  end)
-  return count
-end
-
 local function id_in_layout(id)
   if not id then
     return false
@@ -1129,7 +1116,6 @@ local function layout_rects()
 end
 
 local function update_active_marker()
-  local multiple_sessions = visible_session_count() > 1
   local rects = layout_rects()
   each_session(function(session, id)
     if not is_valid_win(session.win) then
@@ -1139,19 +1125,10 @@ local function update_active_marker()
     local active = id == state.current_id
     local rect = rects[id] or pane_area()
     vim.api.nvim_win_set_config(session.win, window_config(rect, id, active))
-    if multiple_sessions then
-      vim.wo[session.win].winhighlight = active
-          and "FloatBorder:" .. ACTIVE_BORDER .. ",FloatTitle:" .. ACTIVE_TITLE
-        or ""
-      if HAS_WINBLEN then
-        vim.wo[session.win].winblend = active and 0 or 55
-      end
-    else
-      vim.wo[session.win].winhighlight = "FloatBorder:" .. ACTIVE_BORDER .. ",FloatTitle:" .. ACTIVE_TITLE
-      if HAS_WINBLEN then
-        vim.wo[session.win].winblend = 0
-      end
-    end
+    vim.wo[session.win].winhighlight = active
+        and "FloatBorder:" .. ACTIVE_BORDER .. ",FloatTitle:" .. ACTIVE_TITLE
+      or ""
+    vim.wo[session.win].winblend = 0
   end)
 end
 

@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pi panes stay opaque when inactive, keeping background files from showing
+  through. The active pane remains marked by its coloured border and title.
 - Multi-session iTerm2 tabs show status counts such as `1 finished · 2 working`,
   omitting idle sessions unless all are idle. Single-session labels stay simple.
 - Focusing a visible Pi pane in the active terminal tab acknowledges only that
