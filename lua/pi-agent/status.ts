@@ -15,12 +15,14 @@ export default function (pi: ExtensionAPI) {
   let awaitingInput = false;
   let completedRuns = 0;
   let finished = false;
+  let loopActive = false;
+  let loopIteration = false;
 
   function publish() {
     try {
       const status = awaitingInput
         ? "need_input"
-        : working
+        : working || loopActive
           ? "working"
           : finished
             ? `finished:${completedRuns}`
@@ -31,12 +33,28 @@ export default function (pi: ExtensionAPI) {
     }
   }
 
+  pi.events.on("loop:state", (data: { active: boolean }) => {
+    loopActive = data.active;
+    if (loopActive) {
+      loopIteration = true;
+      finished = false;
+    }
+    publish();
+  });
+  pi.events.on("loop:completed", (data: { outcome: string }) => {
+    finished = data.outcome === "finished";
+    if (finished) completedRuns += 1;
+    publish();
+  });
+
   publish();
   pi.on("session_start", () => {
     if (sessionStarted) working = false;
     sessionStarted = true;
     awaitingInput = false;
     finished = false;
+    loopIteration = false;
+    pi.events.emit("loop:request-state");
     publish();
   });
   pi.on("before_agent_start", () => {
@@ -45,14 +63,17 @@ export default function (pi: ExtensionAPI) {
     publish();
   });
   pi.on("agent_start", () => {
+    loopIteration = loopActive;
     working = true;
     finished = false;
     publish();
   });
   pi.on("agent_settled", () => {
     working = false;
-    finished = true;
-    completedRuns += 1;
+    if (!loopIteration) {
+      finished = true;
+      completedRuns += 1;
+    }
     publish();
   });
   pi.on("ui_prompt_start", () => {

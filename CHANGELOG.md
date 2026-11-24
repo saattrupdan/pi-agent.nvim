@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Active `/loop` runs stay working between iterations, including checking,
+  waiting and compaction. Only terminal completion marks the loop finished.
+
 ### Added
 
 - Unseen completions have a `●` marker beside the Pi pane's conversation title.
