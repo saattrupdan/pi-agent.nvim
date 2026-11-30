@@ -1392,6 +1392,11 @@ local function scroll_session(session, direction)
     focus_session(session.id, false)
   end
   if direction == "up" or vim.fn.line("w$") < vim.fn.line("$") then
+    session.wheel_restore = nil
+    if session.wheel_scrolloff == nil then
+      session.wheel_scrolloff = vim.api.nvim_win_get_option(session.win, "scrolloff")
+    end
+    vim.api.nvim_win_set_option(session.win, "scrolloff", 0)
     local count = tonumber(vim.o.mousescroll:match("ver:(%d+)")) or 3
     if count > 0 then
       vim.cmd("normal! " .. count .. (direction == "up" and "\025" or "\005"))
@@ -1400,7 +1405,13 @@ local function scroll_session(session, direction)
     local line_count = vim.api.nvim_buf_line_count(session.buf)
     local height = vim.api.nvim_win_get_height(session.win)
     local last_top = math.max(1, line_count - height + 1)
-    if view.topline > last_top then
+    local first_top = vim.fn.nextnonblank(1)
+    first_top = first_top == 0 and last_top or math.min(first_top, last_top)
+    if view.topline < first_top then
+      view.topline = first_top
+      view.lnum = math.max(first_top, view.lnum)
+      vim.fn.winrestview(view)
+    elseif view.topline > last_top then
       view.topline = last_top
       view.lnum = math.min(line_count, last_top + height - 1)
       vim.fn.winrestview(view)
@@ -1440,7 +1451,10 @@ end
 local function begin_mouse_selection()
   local target = mouse_session()
   if not target then return end
-  if target.mouse_scrolloff == nil then
+  if target.wheel_scrolloff ~= nil then
+    target.mouse_scrolloff = target.wheel_scrolloff
+    target.wheel_scrolloff = nil
+  elseif target.mouse_scrolloff == nil then
     target.mouse_scrolloff = vim.api.nvim_win_get_option(target.win, "scrolloff")
   end
   -- Terminal-mode exit restores scrolloff, so suspend it after leaving Terminal mode.
@@ -1670,7 +1684,20 @@ local function setup_session_autocmds(session)
   vim.api.nvim_create_autocmd({ "TermLeave", "CursorMoved" }, {
     group = group,
     buffer = session.buf,
-    callback = function()
+    callback = function(event)
+      if event.event == "TermLeave" and session.wheel_scrolloff ~= nil then
+        local win, restore = session.win, {}
+        session.wheel_restore = restore
+        -- Older Neovim restores terminal options after TermLeave handlers finish.
+        vim.schedule(function()
+          if session.wheel_restore == restore and session.wheel_scrolloff ~= nil
+            and session.win == win and is_valid_win(win) then
+            vim.api.nvim_win_set_option(win, "scrolloff", session.wheel_scrolloff)
+            session.wheel_scrolloff = nil
+            session.wheel_restore = nil
+          end
+        end)
+      end
       remember_view_if_browsing(session)
     end,
   })
@@ -1680,6 +1707,7 @@ local function setup_session_autocmds(session)
     callback = function()
       -- Returning to the prompt means the user is ready to follow/type again.
       session.view = nil
+      session.wheel_restore = nil
     end,
   })
   vim.api.nvim_create_autocmd("WinScrolled", {

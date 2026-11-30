@@ -4,6 +4,7 @@ vim.fn.mkdir(tmp, "p")
 local fake = tmp .. "/fake-pi"
 vim.fn.writefile({
   "#!/bin/sh",
+  "printf '\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n'",
   "printf '\\033[?1000h\\033[?1002h\\033[?1006h'",
   "i=1; while [ $i -le 80 ]; do printf 'history-%s\\n' \"$i\"; i=$((i + 1)); done",
   "while IFS= read -r line; do printf 'received:%s\\n' \"$line\"; done",
@@ -115,6 +116,12 @@ local ok, err = xpcall(function()
   wheel(first, "up")
   wait_for(function() return mode():match("^n") end, "wheel-up activates normal mode")
   assert_true(topline(first) < bottom, "wheel-up scrolls history")
+  for _ = 1, 40 do
+    wheel(first, "up")
+  end
+  assert_true(topline(first) == 13, "wheel-up stops with the first message at the window top: " .. topline(first))
+  assert_true(remote([[return vim.fn.getline(vim.fn.line("w0")):match("^history%-1%s*$") ~= nil]]),
+    "first message remains the first visible row")
   local above = topline(first)
   wheel(first, "down")
   assert_true(topline(first) > above, "wheel-down scrolls toward input")
@@ -126,6 +133,13 @@ local ok, err = xpcall(function()
   bottom = topline(first)
   wheel(first, "down")
   assert_true(mode() == "t" and topline(first) == bottom, "wheel-down at input does not overscroll")
+  vim.rpcrequest(child, "nvim_input", [[<C-\><C-n>]])
+  wait_for(function() return mode():match("^n") end, "keyboard return to normal mode after wheel browsing")
+  wait_for(function()
+    return remote([[return vim.api.nvim_win_get_option(..., "scrolloff")]], first) == -1
+  end, "keyboard navigation regains inherited scrolloff")
+  vim.rpcrequest(child, "nvim_input", "i")
+  wait_for(function() return mode() == "t" end, "return to input after checking scrolloff")
   drag_and_yank(first)
   click(first)
   wait_for(function() return mode() == "t" end, "click after yank activates input")
