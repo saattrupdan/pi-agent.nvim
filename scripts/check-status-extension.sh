@@ -23,7 +23,7 @@ function expectStatus(value, label) {
 }
 
 function emit(name) {
-  handlers.get(name)?.();
+  handlers.get(name)?.({}, { sessionManager: { getSessionId: () => "test-session" } });
 }
 
 try {
@@ -85,6 +85,29 @@ try {
   emit('agent_settled');
   expectStatus('finished:4', 'ordinary prompts still complete after a loop');
 
+  emit('session_start');
+  emit('agent_start');
+  const job = (owner, count, sessionId = 'test-session') => events.emit('background:state', { owner, count, sessionId });
+  job('bash', 1);
+  job('python', 1);
+  emit('agent_settled');
+  expectStatus('working', 'settlement with background jobs is not completion');
+  job('bash', 0);
+  expectStatus('working', 'another runtime still has a job');
+  emit('ui_prompt_start');
+  expectStatus('need_input');
+  emit('ui_prompt_end');
+  expectStatus('working');
+  job('other', 2, 'another-session');
+  job('python', 0);
+  expectStatus('idle', 'unrelated conversations do not count');
+  emit('agent_start');
+  emit('agent_settled');
+  expectStatus('finished:5', 'the completion follow-up finishes normally');
+  job('bash', 1);
+  emit('session_start');
+  expectStatus('idle', 'session switch clears old background counts');
+
   let activeHandlers = handlers;
   for (const handoff of ['isolated_new_branch', 'clean-up-isolated-branch']) {
     activeHandlers.get('agent_start')?.();
@@ -92,7 +115,7 @@ try {
     const resumedHandlers = new Map();
     statusExtension({ events, on: (name, handler) => resumedHandlers.set(name, handler) });
     expectStatus('working', `${handoff} keeps working on process startup`);
-    resumedHandlers.get('session_start')?.({ reason: 'startup' });
+    resumedHandlers.get('session_start')?.({ reason: 'startup' }, { sessionManager: { getSessionId: () => 'test-session' } });
     expectStatus('working', `${handoff} keeps working through session start`);
     resumedHandlers.get('before_agent_start')?.();
     expectStatus('working', `${handoff} stays working for the continuation`);

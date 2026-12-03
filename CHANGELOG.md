@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Running background jobs keep the enclosing iTerm2 tab marked as working.
+
 - Active `/loop` runs stay working between iterations, including checking,
   waiting and compaction. Only terminal completion marks the loop finished.
 

@@ -17,12 +17,15 @@ export default function (pi: ExtensionAPI) {
   let finished = false;
   let loopActive = false;
   let loopIteration = false;
+  let sessionId: string | undefined;
+  const background = new Map<string, number>();
+  const hasBackgroundJobs = () => [...background.values()].some((count) => count > 0);
 
   function publish() {
     try {
       const status = awaitingInput
         ? "need_input"
-        : working || loopActive
+        : working || loopActive || hasBackgroundJobs()
           ? "working"
           : finished
             ? `finished:${completedRuns}`
@@ -47,8 +50,21 @@ export default function (pi: ExtensionAPI) {
     publish();
   });
 
+  pi.events.on("background:state", (data: { owner: string; sessionId: string; count: number }) => {
+    if (data.sessionId !== sessionId) return;
+    if (data.count > 0) {
+      background.set(data.owner, data.count);
+      finished = false;
+    }
+    else background.delete(data.owner);
+    publish();
+  });
+
   publish();
-  pi.on("session_start", () => {
+  pi.on("session_start", (_event, ctx) => {
+    sessionId = ctx.sessionManager.getSessionId();
+    background.clear();
+    pi.events.emit("background:request-state");
     if (sessionStarted) working = false;
     sessionStarted = true;
     awaitingInput = false;
@@ -70,7 +86,7 @@ export default function (pi: ExtensionAPI) {
   });
   pi.on("agent_settled", () => {
     working = false;
-    if (!loopIteration) {
+    if (!loopIteration && !hasBackgroundJobs()) {
       finished = true;
       completedRuns += 1;
     }
